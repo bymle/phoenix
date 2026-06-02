@@ -11,6 +11,8 @@ import {
 import { useHotkeys } from "react-hotkeys-hook";
 import { useStickToBottom } from "use-stick-to-bottom";
 
+import { ChatScrollContext } from "./ChatScrollContext";
+
 import type { AgentUIMessage } from "@phoenix/agent/chat/types";
 import { useAgentQuickActions } from "@phoenix/agent/quickActions/quickActions";
 import type {
@@ -361,9 +363,14 @@ export function ChatView({
   emptyStateQuickActions?: EmptyStateQuickAction[];
 }>) {
   const { theme } = useTheme();
-  const { contentRef, scrollRef, scrollToBottom } = useStickToBottom({
-    initial: "instant",
-  });
+  const { contentRef, scrollRef, scrollToBottom, stopScroll } =
+    useStickToBottom({
+      initial: "instant",
+    });
+  const chatScrollContextValue = useMemo(
+    () => ({ stopScroll }),
+    [stopScroll]
+  );
   const store = useAgentStore();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   // Seed the input from any prompt staged for this session (e.g. forked from a
@@ -488,9 +495,10 @@ export function ChatView({
         }
       >
         <ChatLantern isVisible={showsEmptyState} />
-        <div className="chat__scroll-frame">
-          <div className="chat__scroll" ref={scrollRef}>
-            <div className="chat__messages" ref={contentRef}>
+        <ChatScrollContext.Provider value={chatScrollContextValue}>
+          <div className="chat__scroll-frame">
+            <div className="chat__scroll" ref={scrollRef}>
+              <div className="chat__messages" ref={contentRef}>
               {showsEmptyState && (
                 <ChatEmptyState
                   key={theme}
@@ -544,6 +552,7 @@ export function ChatView({
             </div>
           </div>
         </div>
+        </ChatScrollContext.Provider>
         <div className="chat__input">
           {!hasAcknowledgedConsent ? (
             <PromptInput status={status} isDisabled mode="elicitation">
