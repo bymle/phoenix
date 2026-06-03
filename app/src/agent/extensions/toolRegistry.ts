@@ -32,11 +32,18 @@ import {
 } from "@phoenix/agent/tools/codeEvaluatorDraft";
 import { parseElicitToolInput } from "@phoenix/agent/tools/elicit";
 import type { ElicitToolInput } from "@phoenix/agent/tools/elicit";
-import { OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME } from "@phoenix/agent/tools/annotationConfigDraft/constants";
 import {
-  parseEmptyToolInput,
-  type EmptyToolInput,
-} from "@phoenix/agent/tools/emptyToolInput";
+  EDIT_ANNOTATION_CONFIG_DRAFT_TOOL_NAME,
+  OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME,
+  parseEditAnnotationConfigDraftInput,
+  parseOpenAnnotationConfigFormInput,
+  parseReadAnnotationConfigDraftInput,
+  READ_ANNOTATION_CONFIG_DRAFT_TOOL_NAME,
+  type EditAnnotationConfigDraftInput,
+  type OpenAnnotationConfigFormInput,
+  type ReadAnnotationConfigDraftInput,
+} from "@phoenix/agent/tools/annotationConfigDraft";
+import { parseEmptyToolInput } from "@phoenix/agent/tools/emptyToolInput";
 import {
   EDIT_LLM_EVALUATOR_DRAFT_TOOL_NAME,
   OPEN_LLM_EVALUATOR_FORM_TOOL_NAME,
@@ -1301,10 +1308,10 @@ const openLlmEvaluatorFormAgentTool =
   });
 
 const openAnnotationConfigFormAgentTool =
-  createRegisteredAgentTool<EmptyToolInput>({
+  createRegisteredAgentTool<OpenAnnotationConfigFormInput>({
     name: OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME,
-    parseInput: parseEmptyToolInput,
-    invalidInputErrorText: `Invalid ${OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME} input. Expected {}.`,
+    parseInput: parseOpenAnnotationConfigFormInput,
+    invalidInputErrorText: `Invalid ${OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME} input. Expected { annotationConfigId?: string }.`,
     execute: async ({ toolCall, input, addToolOutput, agentStore }) => {
       const action =
         agentStore.getState().registeredClientActions[
@@ -1332,6 +1339,84 @@ const openAnnotationConfigFormAgentTool =
         await addToolOutput({
           state: "output-error",
           tool: OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME,
+          toolCallId: toolCall.toolCallId,
+          errorText: result.error,
+        });
+      }
+    },
+  });
+
+const readAnnotationConfigDraftAgentTool =
+  createRegisteredAgentTool<ReadAnnotationConfigDraftInput>({
+    name: READ_ANNOTATION_CONFIG_DRAFT_TOOL_NAME,
+    parseInput: parseReadAnnotationConfigDraftInput,
+    invalidInputErrorText: `Invalid ${READ_ANNOTATION_CONFIG_DRAFT_TOOL_NAME} input. Expected {}.`,
+    execute: async ({ toolCall, input, addToolOutput, agentStore }) => {
+      const action =
+        agentStore.getState().registeredClientActions[
+          READ_ANNOTATION_CONFIG_DRAFT_TOOL_NAME
+        ];
+      if (!action) {
+        await addToolOutput({
+          state: "output-error",
+          tool: READ_ANNOTATION_CONFIG_DRAFT_TOOL_NAME,
+          toolCallId: toolCall.toolCallId,
+          errorText:
+            "The annotation-config form is not mounted; cannot read the draft.",
+        });
+        return;
+      }
+      const result = await action(input);
+      if (result.ok) {
+        await addToolOutput({
+          state: "output-available",
+          tool: READ_ANNOTATION_CONFIG_DRAFT_TOOL_NAME,
+          toolCallId: toolCall.toolCallId,
+          output: result.output ?? "Annotation-config draft read.",
+        });
+      } else {
+        await addToolOutput({
+          state: "output-error",
+          tool: READ_ANNOTATION_CONFIG_DRAFT_TOOL_NAME,
+          toolCallId: toolCall.toolCallId,
+          errorText: result.error,
+        });
+      }
+    },
+  });
+
+const editAnnotationConfigDraftAgentTool =
+  createRegisteredAgentTool<EditAnnotationConfigDraftInput>({
+    name: EDIT_ANNOTATION_CONFIG_DRAFT_TOOL_NAME,
+    parseInput: parseEditAnnotationConfigDraftInput,
+    invalidInputErrorText: `Invalid ${EDIT_ANNOTATION_CONFIG_DRAFT_TOOL_NAME} input. Expected { operations: EditAnnotationConfigDraftOperation[] }.`,
+    execute: async ({ toolCall, input, addToolOutput, agentStore }) => {
+      const action =
+        agentStore.getState().registeredClientActions[
+          EDIT_ANNOTATION_CONFIG_DRAFT_TOOL_NAME
+        ];
+      if (!action) {
+        await addToolOutput({
+          state: "output-error",
+          tool: EDIT_ANNOTATION_CONFIG_DRAFT_TOOL_NAME,
+          toolCallId: toolCall.toolCallId,
+          errorText:
+            "The annotation-config form is not mounted; cannot edit the draft.",
+        });
+        return;
+      }
+      const result = await action(input);
+      if (result.ok) {
+        await addToolOutput({
+          state: "output-available",
+          tool: EDIT_ANNOTATION_CONFIG_DRAFT_TOOL_NAME,
+          toolCallId: toolCall.toolCallId,
+          output: result.output ?? "Annotation-config draft updated.",
+        });
+      } else {
+        await addToolOutput({
+          state: "output-error",
+          tool: EDIT_ANNOTATION_CONFIG_DRAFT_TOOL_NAME,
           toolCallId: toolCall.toolCallId,
           errorText: result.error,
         });
@@ -1438,6 +1523,8 @@ const agentToolRegistry: RegisteredAgentTool<unknown>[] = [
   setVariableValuesAgentTool as RegisteredAgentTool<unknown>,
   batchSpanAnnotateAgentTool as RegisteredAgentTool<unknown>,
   openAnnotationConfigFormAgentTool as RegisteredAgentTool<unknown>,
+  readAnnotationConfigDraftAgentTool as RegisteredAgentTool<unknown>,
+  editAnnotationConfigDraftAgentTool as RegisteredAgentTool<unknown>,
   openCodeEvaluatorFormAgentTool as RegisteredAgentTool<unknown>,
   readCodeEvaluatorDraftAgentTool as RegisteredAgentTool<unknown>,
   editCodeEvaluatorDraftAgentTool as RegisteredAgentTool<unknown>,
