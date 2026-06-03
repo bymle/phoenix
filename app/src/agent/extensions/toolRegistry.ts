@@ -32,7 +32,11 @@ import {
 } from "@phoenix/agent/tools/codeEvaluatorDraft";
 import { parseElicitToolInput } from "@phoenix/agent/tools/elicit";
 import type { ElicitToolInput } from "@phoenix/agent/tools/elicit";
-import { parseEmptyToolInput } from "@phoenix/agent/tools/emptyToolInput";
+import { OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME } from "@phoenix/agent/tools/annotationConfigDraft/constants";
+import {
+  parseEmptyToolInput,
+  type EmptyToolInput,
+} from "@phoenix/agent/tools/emptyToolInput";
 import {
   EDIT_LLM_EVALUATOR_DRAFT_TOOL_NAME,
   OPEN_LLM_EVALUATOR_FORM_TOOL_NAME,
@@ -250,6 +254,7 @@ export type SetTimeRangeInput = {
 };
 
 export {
+  OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME,
   OPEN_CODE_EVALUATOR_FORM_TOOL_NAME,
   OPEN_LLM_EVALUATOR_FORM_TOOL_NAME,
   TEST_CODE_EVALUATOR_DRAFT_TOOL_NAME,
@@ -1295,6 +1300,45 @@ const openLlmEvaluatorFormAgentTool =
     },
   });
 
+const openAnnotationConfigFormAgentTool =
+  createRegisteredAgentTool<EmptyToolInput>({
+    name: OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME,
+    parseInput: parseEmptyToolInput,
+    invalidInputErrorText: `Invalid ${OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME} input. Expected {}.`,
+    execute: async ({ toolCall, input, addToolOutput, agentStore }) => {
+      const action =
+        agentStore.getState().registeredClientActions[
+          OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME
+        ];
+      if (!action) {
+        await addToolOutput({
+          state: "output-error",
+          tool: OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME,
+          toolCallId: toolCall.toolCallId,
+          errorText:
+            "No project page is mounted; cannot open the annotation-config form.",
+        });
+        return;
+      }
+      const result = await action(input);
+      if (result.ok) {
+        await addToolOutput({
+          state: "output-available",
+          tool: OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME,
+          toolCallId: toolCall.toolCallId,
+          output: result.output ?? "Annotation-config form opened.",
+        });
+      } else {
+        await addToolOutput({
+          state: "output-error",
+          tool: OPEN_ANNOTATION_CONFIG_FORM_TOOL_NAME,
+          toolCallId: toolCall.toolCallId,
+          errorText: result.error,
+        });
+      }
+    },
+  });
+
 const readLlmEvaluatorDraftAgentTool =
   createRegisteredAgentTool<ReadLlmEvaluatorDraftInput>({
     name: READ_LLM_EVALUATOR_DRAFT_TOOL_NAME,
@@ -1393,6 +1437,7 @@ const agentToolRegistry: RegisteredAgentTool<unknown>[] = [
   readPlaygroundOutputAgentTool as RegisteredAgentTool<unknown>,
   setVariableValuesAgentTool as RegisteredAgentTool<unknown>,
   batchSpanAnnotateAgentTool as RegisteredAgentTool<unknown>,
+  openAnnotationConfigFormAgentTool as RegisteredAgentTool<unknown>,
   openCodeEvaluatorFormAgentTool as RegisteredAgentTool<unknown>,
   readCodeEvaluatorDraftAgentTool as RegisteredAgentTool<unknown>,
   editCodeEvaluatorDraftAgentTool as RegisteredAgentTool<unknown>,
